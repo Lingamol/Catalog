@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>TV Shows Catalog</title>
+    <script>
+      // Apply the saved theme before the first paint. Key must match src/hooks/useTheme.ts.
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark')
+        }
+      } catch {
+        // Storage blocked: keep the light theme.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

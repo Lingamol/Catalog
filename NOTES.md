@@ -354,3 +354,166 @@ What I checked, what I saw, results, what I could not check, console errors/warn
 - Після виправлень: ввів «Breaking», клікнув × і одразу ввів «Friends» → результати «Breaking», потім каталог (20 карток), потім результати «Friends»; один запит `q=Friends`, повторного `q=Breaking` немає.
 - Після виправлень: підмінив `fetch` (500 для пошуку) і ввів «abc» → «Search failed.»; клікнув ×, прибрав помилку і знову ввів «abc» → каталог, потім «Searching shows…», потім 10 карток, перша «ABC Rocks»; старої помилки немає.
 - Після виправлень: підмінив `fetch` (500 для пошуку) і ввів «Breaking Bad» → «Search failed.»; прибрав помилку і клікнув «Try again» → 8 карток, перша «Breaking Bad»; помилок у консолі немає.
+
+## Feature 3
+
+### Prompt
+
+Feature 3 — Light & Dark Theme
+
+Додай перемикач світлої та темної теми у верхній частині сторінки каталогу серіалів, використовуючи іконки сонця та місяця.
+
+Проаналізуй наявну структуру проєкту та використовуй існуючі компоненти, стилі й технологічний стек без зайвих залежностей.
+
+Функціональні вимоги
+
+* Перемикання теми відбувається без перезавантаження сторінки.
+* Світла тема має світлий фон і темний текст, темна — навпаки.
+* Вибрана тема застосовується до всіх елементів інтерфейсу та зберігається в localStorage.
+* За відсутності збереженої теми використовуються системні налаштування (prefers-color-scheme).
+* Збережи адаптивність, контрастність та функціональність Feature 1 і Feature 2.
+
+Критерії завершення та перевірка
+
+Готово, коли обидві теми коректно відображаються, вибрана тема зберігається після перезавантаження, а перемикання не впливає на пошуковий запит і результати пошуку.
+
+Перевір результат через Claude in Chrome у видимій вкладці браузера, щоб я міг спостерігати за тестуванням у реальному часі. Перевір перемикання тем, збереження налаштувань, адаптивність та попередню функціональність.
+
+Перевір build, lint і консоль браузера. Покажи, що перевірив, що побачив і чого не перевірив. Якщо є помилки, наведи їх. Залиш Dev Server запущеним.
+
+Планування та документування
+
+Перед планом спитай мене про все, що незрозуміло. Не починай реалізацію до затвердження плану.
+
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 3» з підрозділами Prompt, Plan changes і Plan.
+
+* У Prompt встав цей промпт без змін.
+* У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+* У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Feature 3 — Light & Dark Theme
+
+##### Context
+
+The catalog (Feature 1) and search (Feature 2) are dark-only: colors are hard-coded Tailwind classes (`slate-*`, `amber-400`, `rose-400`) in `src/index.css`, `src/App.tsx` and the components `SearchBar`, `ShowCard`, `Loader`, `ErrorMessage`. Feature 3 adds a sun/moon toggle in the header. The theme switches without reload, applies to every UI element and is saved in `localStorage`. Stack stays the same: Vite 8 + React 19 + TS + React Compiler + Tailwind 4.3.5 + Oxlint. No new dependencies.
+
+##### User decisions
+
+- Light palette: Slate Light (table below). Dark theme stays Midnight Amber, unchanged.
+- Toggle: one round button right of the title; shows the icon of the **next** theme (sun in dark, moon in light).
+- Approach: Tailwind 4 `dark:` variant driven by a `.dark` class on `<html>`.
+- No saved theme → **always light**, the OS setting is ignored. Note: this deviates from the prompt requirement "use prefers-color-scheme"; chosen explicitly by the user.
+
+##### Light palette (Slate Light) next to dark
+
+| Role | Light | Dark (unchanged) |
+|---|---|---|
+| Page background | `bg-slate-50` | `bg-slate-950` |
+| Card / panel / input background | `bg-white` | `bg-slate-900` |
+| Card border | `border-slate-200` | `border-slate-800` |
+| Input border | `border-slate-300` | `border-slate-800` |
+| Main text | `text-slate-900` | `text-slate-100` |
+| Secondary text (year, loader, "No TV shows found", error message) | `text-slate-600` | `text-slate-400` |
+| Rating | `text-amber-700` (5.0:1 on white) | `text-amber-400` |
+| Button | `bg-amber-400 text-slate-950` | same |
+| Focus outline / input focus border | `amber-600` | `amber-400` |
+| Genre chips | `bg-slate-100 text-slate-700` | `bg-slate-800 text-slate-300` |
+| Poster placeholder | `bg-slate-100 text-slate-600` | `bg-slate-800 text-slate-500` |
+| Spinner | `border-slate-200 border-t-amber-500` | `border-slate-700 border-t-amber-400` |
+| Error title | `text-rose-600` (4.7:1) | `text-rose-400` |
+
+##### Implementation steps
+
+0. **NOTES.md** — add the "Feature 3" section after all existing content: Prompt (the prompt unchanged), Plan changes (in Ukrainian, or None), Plan (this plan, headings three levels lower). Feature 1 and 2 text is not changed.
+
+1. **Tailwind dark variant** — `src/index.css`:
+   - `@custom-variant dark (&:where(.dark, .dark *));`
+   - `body`: `bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100`.
+   - `:root { color-scheme: light }` and `.dark { color-scheme: dark }` (native scrollbars and form controls follow the theme).
+
+2. **No flash on load** — `index.html`: a small inline `<script>` in `<head>` that adds `.dark` to `<html>` when `localStorage.getItem('theme') === 'dark'` (inside `try/catch` for blocked storage). Any other or missing value → light.
+
+3. **Theme hook** — new `src/hooks/useTheme.ts`:
+   - `type Theme = 'light' | 'dark'`, `THEME_STORAGE_KEY = 'theme'` (comment: must match the script in `index.html`).
+   - Initial state read from the `.dark` class on `<html>` (set by step 2), so storage is parsed in one place.
+   - Effect on `[theme]`: `document.documentElement.classList.toggle('dark', theme === 'dark')`.
+   - `toggleTheme()`: set the next theme and save it with `localStorage.setItem` in `try/catch`. Storage is written only on click, so the light default is never saved by itself.
+
+4. **Toggle component** — new `src/components/ThemeToggle.tsx`:
+   - Uses `useTheme()` itself, so `App` state (search query, results) is not touched.
+   - `<button type="button">`, `h-10 w-10 rounded-full`, `aria-label` "Switch to light theme" / "Switch to dark theme", `title` with the same text.
+   - Inline SVG icons (`aria-hidden`): sun in dark theme (`text-amber-400`), moon in light theme (`text-slate-700`).
+   - Styles: `border border-slate-300 bg-white hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800`, focus outline as in the palette.
+
+5. **Header** — `src/App.tsx`: header becomes `flex items-center justify-between gap-4`; `ThemeToggle` on the right of `<h1>`. "No TV shows found" gets `text-slate-600 dark:text-slate-400`. No other logic changes.
+
+6. **Components** — add light base classes and move the current dark ones to `dark:` per the palette table: `ErrorMessage.tsx`, `Loader.tsx`, `SearchBar.tsx` (input, search icon stays `text-slate-500`, clear button `text-slate-500 hover:bg-slate-100 hover:text-slate-900` + dark variants), `ShowCard.tsx`. `ShowGrid.tsx` has no colors and is not changed.
+
+7. **Checks** — `npm run lint`, `npm run build`. Fix code if they fail.
+
+Not in scope: a "system" option in the toggle, transition animations, tests framework, branch change, commit.
+
+##### Verification plan
+
+###### Automated (terminal)
+
+1. `npm run lint` → exit 0, no errors.
+2. `npm run build` → exit 0.
+3. `npm run dev` in background → local URL. Left running at the end.
+
+###### Browser (Claude in Chrome, new visible tab)
+
+4. **Default.** Clear `localStorage`, reload → light theme, `<html>` has no `.dark`, moon icon, `aria-label="Switch to dark theme"`. 20 cards, first "Under the Dome". Screenshot.
+5. **Toggle without reload.** Set `window.__marker = 1`, click toggle → dark theme, sun icon, `localStorage.theme === 'dark'`, marker still present (no reload). Click again → light, `'light'` saved.
+6. **Persistence.** Choose dark, reload → dark at once (`.dark` present before React renders, via inline script). Choose light, reload → light.
+7. **Invalid / blocked storage.** `localStorage.theme = 'blue'`, reload → light, no console errors.
+8. **All elements in both themes.** Screenshots of: catalog cards, search field with text and ×, "Searching shows…" loader, "No TV shows found", search error panel with "Try again" (temporary `fetch` override). Read computed colors with `getComputedStyle` for text vs background on key elements and check contrast ≥ 4.5:1 (text) in both themes.
+9. **Search not affected.** Type "Breaking Bad", wait for results, toggle twice → field text, results and card count unchanged; `read_network_requests` shows no new `/search/shows` or `/shows` request after the toggles. Also toggle while "Searching shows…" is visible (temporary delay) → results arrive as normal.
+10. **Feature 1/2 regression.** Clear × → catalog back without new request; partial name "Breaking" → results; debounce → one request for fast typing.
+11. **Responsive.** Page in an iframe 375 / 640 / 768 / 1024 / 1280 px in both themes → title and toggle on one row, no horizontal scroll, grid 1/2/3/4/5 columns. Screenshots mobile and desktop.
+12. **Keyboard / a11y.** Tab reaches the toggle; Enter and Space toggle it; `aria-label` updates; focus outline visible in both themes.
+13. **Console and network.** `read_console_messages` after the scenarios; report all errors/warnings.
+14. **Revert.** Remove temporary overrides/delays; `git diff` has only planned changes; run `npm run lint` and `npm run build` again.
+
+Not checkable with the extension: emulating the OS dark preference (not needed with the "always light" decision); a visual flash on a slow device (checked only via the inline script logic).
+
+###### Report after checks
+
+What I checked, what I saw, results, what I could not check, console errors/warnings, deviations from this plan, problems found, decisions I made myself.
+
+### Code review
+
+/code-review не знайшов важливих (important) проблем.
+
+### After review
+
+None
+
+### Browser check
+
+- Очистив `localStorage` і перезавантажив `http://localhost:5173` → світла тема, на `<html>` немає класу `dark`, іконка місяця, `aria-label` «Switch to dark theme», 20 карток, перша «Under the Dome».
+- Поставив маркер у `window` і клікнув перемикач → темна тема, іконка сонця, `localStorage.theme` = «dark», маркер на місці (сторінка не перезавантажилась).
+- Клікнув перемикач ще раз → світла тема, `localStorage.theme` = «light».
+- Вибрав темну тему і перезавантажив сторінку → темна тема; сервер віддає скрипт теми в `index.html` перед `/src/main.tsx`.
+- Вибрав світлу тему і перезавантажив сторінку → світла тема.
+- Записав у `localStorage.theme` значення «blue» і перезавантажив сторінку → світла тема, 20 карток, помилок у консолі немає.
+- Ввів «Breaking Bad» і двічі клікнув перемикач → текст у полі, 8 карток (перша «Breaking Bad») і кількість запитів до API не змінились.
+- Тимчасово підмінив `fetch` у сторінці (затримка 5 с для пошуку), ввів «Friends» і клікнув перемикач під час «Searching shows…» → спінер у темній темі, потім 10 карток, перша «Friends».
+- Підмінив `fetch` (500 для пошуку), ввів «abc» і клікнув перемикач → «Search failed.», «Request failed with status 500» і кнопка «Try again» у темній і світлій темі.
+- Прибрав помилку з підміни, ввів «zzqqxx nonexistent» і клікнув перемикач → «No TV shows found» у світлій і темній темі.
+- Повернув справжній `fetch` і клікнув × → поле порожнє, 20 карток, перша «Under the Dome», нового запиту `/shows?page=0` немає.
+- Ввів «Breaking» → 10 карток («Breaking Bad», «Breaking Bear», «Breaking In», …); для «Breaking» лише один запит `q=Breaking`.
+- Скриптом виміряв контраст тексту в обох темах → усюди не менше 4.5:1; найнижчий у світлій темі: рейтинг 5.03, кнопка × 4.55.
+- Завантажив сторінку в iframe шириною 375 / 640 / 768 / 1024 / 1280 px у світлій і темній темі → 1 / 2 / 3 / 4 / 5 колонок, заголовок і перемикач в одному рядку, горизонтальної прокрутки немає.
+- Показав iframe шириною 375 px поверх сторінки → на скріншоті заголовок, перемикач, поле пошуку і картка на всю ширину.
+- Натиснув Tab, Enter і Space після кліку в поле пошуку → фокус пішов на ×, Enter очистив пошук, Space ввів пробіл у поле; це помилка порядку тесту, а не застосунку.
+- Очистив поле, натиснув Shift+Tab → фокус на перемикачі, рамка amber-400 у темній темі.
+- Натиснув Enter → світла тема, `aria-label` «Switch to dark theme», після паузи рамка amber-600.
+- Натиснув Space → темна тема, `localStorage.theme` = «dark», поле порожнє, 20 карток.
+- Прочитав консоль після сценаріїв → лише DEBUG-повідомлення Vite, помилок і попереджень немає.
