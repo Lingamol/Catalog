@@ -14,6 +14,11 @@ export interface Show {
   genres: string[]
   rating: ShowRating | null
   image: ShowImage | null
+  summary: string | null
+  status: string | null
+  language: string | null
+  runtime: number | null
+  averageRuntime: number | null
 }
 
 export interface SearchResult {

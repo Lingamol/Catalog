@@ -11,6 +11,11 @@
     color-scheme: dark;
   }
 
+  /* The page behind an open modal does not scroll. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
   body {
     @apply min-h-svh bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
   }

@@ -1,16 +1,20 @@
+import { useState } from 'react'
 import { ErrorMessage } from './components/ErrorMessage'
 import { Loader } from './components/Loader'
 import { SearchBar } from './components/SearchBar'
+import { ShowDetailsModal } from './components/ShowDetailsModal'
 import { ShowGrid } from './components/ShowGrid'
 import { ThemeToggle } from './components/ThemeToggle'
 import { useSearchQuery } from './hooks/useSearchQuery'
 import { useShows } from './hooks/useShows'
 import { useShowSearch } from './hooks/useShowSearch'
+import type { Show } from './types/show'
 
 const SEARCH_DEBOUNCE_MS = 400
 
 function App() {
   const { query, searchQuery, changeQuery } = useSearchQuery(SEARCH_DEBOUNCE_MS)
+  const [selectedShow, setSelectedShow] = useState<Show | null>(null)
 
   const catalog = useShows()
   const search = useShowSearch(searchQuery)
@@ -22,7 +26,7 @@ function App() {
         return <ErrorMessage message={state.error} onRetry={retry} />
       }
       if (state.status === 'success') {
-        return <ShowGrid shows={state.data} />
+        return <ShowGrid shows={state.data} onSelect={setSelectedShow} />
       }
       return <Loader />
     }
@@ -45,7 +49,7 @@ function App() {
           </p>
         )
       }
-      return <ShowGrid shows={state.data} />
+      return <ShowGrid shows={state.data} onSelect={setSelectedShow} />
     }
     return <Loader label="Searching shows…" />
   }
@@ -64,6 +68,11 @@ function App() {
       </div>
 
       <main>{renderContent()}</main>
+
+      <ShowDetailsModal
+        show={selectedShow}
+        onClose={() => setSelectedShow(null)}
+      />
     </div>
   )
 }
