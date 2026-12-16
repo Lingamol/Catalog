@@ -694,3 +694,9 @@ What I checked, what I saw, results, what I could not check, console errors/warn
 - Тимчасово зняв клас `dark` і скриптом відкрив «Person of Interest» → біла панель з рамкою slate-200, фон `<dialog>` прозорий.
 - Натиснув Esc і повернув збережену тему → темна тема, `localStorage.theme` = «dark».
 - Прочитав консоль після виправлень → лише DEBUG-повідомлення Vite, помилок і попереджень немає.
+
+## Deploy
+
+Опублікований сайт: https://lingamol.github.io/Catalog/
+
+Деплой виконує GitHub Actions (`.github/workflows/deploy.yml`) після кожного push або merge у `master`.

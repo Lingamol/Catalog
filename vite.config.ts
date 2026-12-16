@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves the site from https://lingamol.github.io/Catalog/
+  base: '/Catalog/',
   plugins: [
     react(),
     babel({ presets: [reactCompilerPreset()] }),
