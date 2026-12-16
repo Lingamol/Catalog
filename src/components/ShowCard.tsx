@@ -13,8 +13,8 @@ export function ShowCard({ show }: ShowCardProps) {
   const ratingText = typeof rating === 'number' ? rating.toFixed(1) : 'N/A'
 
   return (
-    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900 shadow-lg">
-      <div className="aspect-[2/3] w-full bg-slate-800">
+    <article className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-800 dark:bg-slate-900">
+      <div className="aspect-[2/3] w-full bg-slate-100 dark:bg-slate-800">
         {posterUrl ? (
           <img
             src={posterUrl}
@@ -23,7 +23,7 @@ export function ShowCard({ show }: ShowCardProps) {
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-sm text-slate-500">
+          <div className="flex h-full w-full items-center justify-center text-sm text-slate-600 dark:text-slate-500">
             No image
           </div>
         )}
@@ -35,21 +35,21 @@ export function ShowCard({ show }: ShowCardProps) {
             {name}
           </h2>
           <span
-            className="shrink-0 font-semibold text-amber-400"
+            className="shrink-0 font-semibold text-amber-700 dark:text-amber-400"
             aria-label={`Rating: ${ratingText}`}
           >
             ★ {ratingText}
           </span>
         </div>
 
-        <p className="text-sm text-slate-400">{year}</p>
+        <p className="text-sm text-slate-600 dark:text-slate-400">{year}</p>
 
         {genres.length > 0 ? (
           <ul className="mt-auto flex flex-wrap gap-2" aria-label="Genres">
             {genres.map((genre) => (
               <li
                 key={genre}
-                className="rounded-full bg-slate-800 px-2.5 py-1 text-xs text-slate-300"
+                className="rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 dark:bg-slate-800 dark:text-slate-300"
               >
                 {genre}
               </li>

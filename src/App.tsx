@@ -2,6 +2,7 @@ import { ErrorMessage } from './components/ErrorMessage'
 import { Loader } from './components/Loader'
 import { SearchBar } from './components/SearchBar'
 import { ShowGrid } from './components/ShowGrid'
+import { ThemeToggle } from './components/ThemeToggle'
 import { useSearchQuery } from './hooks/useSearchQuery'
 import { useShows } from './hooks/useShows'
 import { useShowSearch } from './hooks/useShowSearch'
@@ -39,7 +40,7 @@ function App() {
     if (state.status === 'success') {
       if (state.data.length === 0) {
         return (
-          <p role="status" className="py-24 text-center text-lg text-slate-400">
+          <p role="status" className="py-24 text-center text-lg text-slate-600 dark:text-slate-400">
             No TV shows found
           </p>
         )
@@ -51,10 +52,11 @@ function App() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <header className="mb-8">
+      <header className="mb-8 flex items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
           TV Shows Catalog
         </h1>
+        <ThemeToggle />
       </header>
 
       <div className="mb-8">
