@@ -15,3 +15,8 @@ export interface Show {
   rating: ShowRating | null
   image: ShowImage | null
 }
+
+export interface SearchResult {
+  score: number
+  show: Show
+}

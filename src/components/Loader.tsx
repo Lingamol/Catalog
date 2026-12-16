@@ -1,4 +1,8 @@
-export function Loader() {
+interface LoaderProps {
+  label?: string
+}
+
+export function Loader({ label = 'Loading shows…' }: LoaderProps) {
   return (
     <div
       role="status"
@@ -8,7 +12,7 @@ export function Loader() {
         className="h-10 w-10 animate-spin rounded-full border-4 border-slate-700 border-t-amber-400"
         aria-hidden="true"
       />
-      <span>Loading shows…</span>
+      <span>{label}</span>
     </div>
   )
 }
