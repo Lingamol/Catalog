@@ -517,3 +517,180 @@ None
 - Натиснув Enter → світла тема, `aria-label` «Switch to dark theme», після паузи рамка amber-600.
 - Натиснув Space → темна тема, `localStorage.theme` = «dark», поле порожнє, 20 карток.
 - Прочитав консоль після сценаріїв → лише DEBUG-повідомлення Vite, помилок і попереджень немає.
+
+## Feature 4
+
+### Prompt
+
+Feature 4 — TV Show Details
+
+Додай модальне вікно з детальною інформацією про серіал, яке відкривається після натискання на його картку.
+
+Проаналізуй наявну структуру проєкту, компонент картки серіалу та функції роботи з TVmaze API. Використовуй існуючі компоненти, стилі й технологічний стек без зайвих залежностей.
+
+Функціональні вимоги
+
+* У модальному вікні відображай постер, назву, опис, жанри, рейтинг, дату прем’єри, статус, мову та тривалість епізоду.
+* Якщо дані відсутні, не відображай відповідні поля. Для відсутнього постера використовуй наявне зображення-заглушку.
+* Вікно закривається кнопкою, клавішею Esc та кліком поза його межами.
+* Забезпеч адаптивність, доступність та підтримку світлої і темної тем.
+* Збережи функціональність Feature 1, Feature 2 і Feature 3.
+
+Критерії завершення та перевірка
+
+Готово, коли натискання на картку відкриває модальне вікно з коректними даними відповідного серіалу, працюють усі три способи закриття, відсутні undefined, null і порожні поля, а попередня функціональність не порушена.
+
+Перевір результат через Claude in Chrome у видимій вкладці браузера. Перевір відкриття різних карток, відсутні дані, усі способи закриття, обидві теми, адаптивність та збереження результатів пошуку.
+
+Перевір build, lint і консоль браузера. Покажи, що перевірив, що побачив і чого не перевірив. Якщо є помилки, наведи їх. Залиш Dev Server запущеним.
+
+Збережи всі попередні записи в NOTES.md. Не виконуй commit або push без моєї окремої команди.
+
+Перед планом спитай мене про все, що незрозуміло.
+Після затвердження плану спершу створи в NOTES.md розділ «Feature 4» з підрозділами Prompt, Plan changes і Plan.
+У Prompt встав цей промпт без змін.
+У Plan changes перелічи українською, що я просив змінити в плані, або напиши None.
+У Plan встав затверджений план без змін, тільки зроби його заголовки на три рівні нижчими.
+
+### Plan changes
+
+None
+
+### Plan
+
+#### Plan: Feature 4 — TV Show Details
+
+##### Context
+
+The catalog (Feature 1), search (Feature 2) and light/dark theme (Feature 3) show TV shows as cards (`src/components/ShowCard.tsx` in `ShowGrid.tsx`, rendered by `src/App.tsx`). Cards do not react to clicks. Feature 4 adds a modal window with show details that opens on a card click: poster, name, summary, genres, rating, premiere date, status, language and episode runtime. Missing fields are hidden. The window closes with a button, the Esc key and a click outside it. Stack stays the same: Vite 8 + React 19 + TS + React Compiler + Tailwind 4 + Oxlint. No new dependencies.
+
+API facts (checked with curl, `/shows?page=0`): every show object from `/shows` and `/search/shows` already has `summary` (HTML with `p`, `b`, `i`, `br`), `status` ("Ended", "Running", "To Be Determined"), `language`, `runtime`, `averageRuntime`. 12 of 240 shows have `runtime: null` but have `averageRuntime`; 1 of them is in the first 20.
+
+##### User decisions
+
+- Missing poster: the existing "No image" block from `ShowCard`, moved into a shared `PosterPlaceholder` component. No new image files.
+- Summary: plain text. Tags are removed with `DOMParser` + `textContent`. No `dangerouslySetInnerHTML`.
+- Runtime: `runtime`, else `averageRuntime`; hidden when both are missing.
+- Data: the show object that is already loaded (catalog or search result). No new request.
+
+##### Implementation steps
+
+0. **NOTES.md** — add the "Feature 4" section after all existing content: Prompt (the prompt unchanged), Plan changes (in Ukrainian, or None), Plan (this plan, headings three levels lower). Earlier sections are not changed.
+
+1. **Types** — `src/types/show.ts`: add to `Show` the fields the API already sends: `summary: string | null`, `status: string | null`, `language: string | null`, `runtime: number | null`, `averageRuntime: number | null`. Runtime code still treats every field as possibly missing.
+
+2. **Shared placeholder** — new `src/components/PosterPlaceholder.tsx`: the current "No image" div from `ShowCard` (same classes, light + dark). `ShowCard` uses it; its look does not change.
+
+3. **Clickable card** — `src/components/ShowCard.tsx`, `src/components/ShowGrid.tsx`:
+   - New prop `onSelect: (show: Show) => void`, passed from `App` through `ShowGrid` to each card.
+   - Accessible "stretched button": the title inside `<h2>` becomes `<button type="button" aria-haspopup="dialog">`; its `after:absolute after:inset-0` pseudo-element covers the whole card, so a click anywhere on the card opens the modal. `<article>` gets `relative`, `cursor-pointer`, a hover effect (border color) and a focus ring via `has-[button:focus-visible]:outline-2` with the palette focus colors (amber-600 / dark amber-400). Card content and texts stay the same.
+   - Reason: a `<button>` around the whole card is invalid HTML (it would contain `<h2>` and `<ul>`).
+
+4. **Modal component** — new `src/components/ShowDetailsModal.tsx`, props `show: Show | null`, `onClose: () => void`:
+   - Native `<dialog>` opened with `showModal()` in an effect when `show` is not null. It gives the top layer, `::backdrop`, Esc handling, focus inside the dialog, inert page behind it and focus return to the card button on close, without extra code.
+   - Closing: (a) close button (×, `aria-label="Close"`, first focusable element, top right) calls `dialog.close()`; (b) Esc — native `cancel` → `close`; (c) click on the backdrop — `onClick` on `<dialog>` with `event.target === event.currentTarget` (the dialog has `p-0`, an inner wrapper holds the content, so clicks inside never match). The dialog `close` event calls `onClose`, which sets the selected show to `null` in `App`.
+   - Accessibility: `aria-labelledby` → the title `<h2>` id (`useId`). Rating has `aria-label="Rating: 6.6"`, as in the card. Genres are a `<ul aria-label="Genres">`. Facts are a `<dl>` with `<dt>`/`<dd>`.
+   - Content (each part rendered only when its value exists and is not empty):
+     - Poster: `image.medium`, else `image.original`, `alt={name}`; no image → `PosterPlaceholder`. Fixed `aspect-[2/3]`.
+     - Name: trimmed `name`, fallback "Untitled" (same rule as the card).
+     - Rating: "★ 6.6" when `rating.average` is a number.
+     - Genres: chips with the card classes; hidden when the array is empty.
+     - Facts in `<dl>`: "Premiered" — `premiered` formatted as "Jun 24, 2013" (`Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })`, hidden if the date is invalid); "Status"; "Language"; "Runtime" — "60 min". The whole `<dl>` is hidden when all four are missing.
+     - Summary: plain text from `summary` (`DOMParser().parseFromString(html, 'text/html').body.textContent`, trimmed); hidden when empty.
+   - Small pure helpers in the same file: `toPlainText`, `formatPremiered`, `getRuntime`.
+   - Layout and responsiveness: `w-[calc(100%-2rem)] max-w-3xl max-h-[calc(100dvh-2rem)] m-auto overflow-y-auto rounded-xl`. Mobile: poster on top (centered, `max-w-[200px]`), then details. `sm` and up: two columns `sm:grid-cols-[200px_1fr]`, poster left. Long summary scrolls inside the dialog.
+   - Themes (Feature 3 palette): panel `bg-white text-slate-900 border-slate-200` / `dark:bg-slate-900 dark:text-slate-100 dark:border-slate-800`; secondary text `slate-600` / `slate-400`; rating `amber-700` / `amber-400`; close button like the search clear button; `backdrop:bg-slate-950/60`.
+
+5. **Page scroll lock** — `src/index.css`, in `@layer base`: `html:has(dialog[open]) { overflow: hidden; }`. The page behind the modal does not scroll. No JS.
+
+6. **App** — `src/App.tsx`: `const [selectedShow, setSelectedShow] = useState<Show | null>(null)`; both `ShowGrid` calls get `onSelect={setSelectedShow}`; render `<ShowDetailsModal show={selectedShow} onClose={() => setSelectedShow(null)} />` once, after `<main>`. Search, catalog and theme state are not touched, so the search text and results stay as they were.
+
+7. **Checks** — `npm run lint`, `npm run build`. Fix code if they fail.
+
+Not in scope: request to `/shows/:id`, cast/episodes, URL for the open show (routing), open/close animations, tests framework, commit, push.
+
+##### Verification plan
+
+###### Automated (terminal)
+
+1. `npm run lint` → exit 0, no errors.
+2. `npm run build` → exit 0.
+3. `npm run dev` in background → local URL. Left running at the end.
+
+###### Browser (Claude in Chrome, new visible tab)
+
+4. **Feature 1–3 intact before clicks.** 20 cards, first "Under the Dome"; card look unchanged (screenshot).
+5. **Open different cards.** Click card 1 ("Under the Dome"), then a card in the middle and the last card. For each: compare poster `src`, name, summary text, genres, rating, premiered, status, language, runtime with the API data (script fetch of `/shows?page=0`). Summary has no HTML tags. Screenshot.
+6. **runtime fallback.** Open the first-20 show with `runtime: null` → "Runtime" shows its `averageRuntime`.
+7. **Missing data.** Temporary `fetch` override in the page for `/search/shows` that returns shows with: `image: null`; `summary: null` / `""` / `"<p></p>"`; `genres: []`; `rating: null` and `{ average: null }`; `premiered: null` and an invalid date; `status`, `language`, `runtime`, `averageRuntime` null; one show with all fields missing. Type a query, open each card → "No image" placeholder, missing rows absent, script check of the dialog `innerText`: no "undefined", "null", "NaN", "Invalid Date", no empty `<dd>`/`<p>`/`<ul>`.
+8. **Closing.** (a) close button; (b) Esc; (c) click on the backdrop (coordinates outside the panel) → dialog closed each time, `dialog.open === false`. A click inside the panel (text, poster) does **not** close it. After closing, focus returns to the card that opened it. Reopening works after each way.
+9. **Keyboard / a11y.** Tab to a card, Enter opens the dialog; focus on the close button; Tab cycles inside the dialog; the dialog has role `dialog` and an accessible name equal to the show name (`read_page`).
+10. **Themes.** Open the modal in light and dark theme → screenshots; `getComputedStyle` contrast of title, secondary text, rating, close button ≥ 4.5:1. Switch theme with the modal closed, reopen → new theme applied.
+11. **Search preserved.** Type "Breaking Bad", wait for results, open and close a card by all three ways → field text, card count and first card unchanged; `read_network_requests` shows no new `/search/shows` or `/shows` request. Clear × → catalog back without a new request.
+12. **Responsive.** Page in an iframe 375 / 768 / 1280 px (the `resize_window` fallback from earlier features), modal opened by a script click → panel fits the width, poster on top at 375 px and left at 768+, no horizontal scroll, long summary scrolls inside the dialog, page behind does not scroll. Screenshots mobile and desktop.
+13. **Console.** `read_console_messages` after the scenarios; report all errors and warnings.
+14. **Revert.** Remove temporary overrides; `git diff` has only planned changes; run `npm run lint` and `npm run build` again.
+
+Not checkable with the extension: real touch devices and screen readers (only the accessibility tree via `read_page`).
+
+###### Report after checks
+
+What I checked, what I saw, results, what I could not check, console errors/warnings, deviations from this plan, problems found, decisions I made myself.
+
+### Code review
+
+/code-review знайшов три важливі (important) проблеми:
+
+1. `src/components/ShowCard.tsx:34`: довгі назви на картці більше не обрізаються до двох рядків. Причина: назва стала кнопкою (`inline-block`), а `line-clamp-2` на `<h2>` не обрізає текст усередині неї. Рішення: виправити. Зроблено: `line-clamp-2` перенесено з `<h2>` на кнопку.
+2. `src/components/ShowDetailsModal.tsx:77`: клік по рамці або смузі прокрутки вікна може його закрити, бо умова `event.target === event.currentTarget` спрацьовує на всій площі `<dialog>`, а рамка і прокрутка належали йому. Рішення: виправити. Зроблено: рамку, фон, тінь і прокрутку перенесено на внутрішню панель; `<dialog>` прозорий, без рамки і власної прокрутки.
+3. `src/App.tsx:17`: фокус губиться після закриття, якщо пошук замінив сітку, поки вікно відкрите, бо картка, що відкрила вікно, зникає. Рішення: ти попросив перевірити проблему і запропонувати вирішення; я підтвердив її і запропонував три варіанти; ти вибрав варіант 1 (резервний фокус). Зроблено: якщо елемента, що відкрив вікно, вже немає, фокус іде на картку того самого серіалу (`data-show-id`), а якщо її немає — у поле пошуку.
+
+### After review
+
+- Попросив перевірити останню (третю) знахідку /code-review і запропонувати вирішення.
+- Попросив виправити всі три знахідки, для третьої — варіант 1.
+
+### Browser check
+
+- Відкрив `http://localhost:5173`, очистив `localStorage.theme` і перезавантажив сторінку → світла тема, 20 карток, перша «Under the Dome», у кожній картці кнопка з `aria-haspopup="dialog"`.
+- Клікнув постер «Under the Dome» → вікно відкрилось з правильними даними, але без відступів: Dev Server не згенерував класи `p-6` і `grid-cols-[auto_1fr]`.
+- Перезавантажив сторінку → класів досі немає; у production build вони є.
+- Оновив час зміни (`touch`) `src/index.css` і `ShowDetailsModal.tsx` і перезавантажив сторінку → класи з'явились, вікно з відступами.
+- Скриптом відкрив усі 20 карток і порівняв з API → 0 розбіжностей у назві, постері, рейтингу, жанрах, даті, статусі, мові, тривалості й описі; HTML-тегів в описі немає.
+- Перевірив Glee (`runtime: null`) у тому самому прогоні → «Runtime 60 min» з `averageRuntime`.
+- Клікнув картку «Person of Interest» → постер ліворуч, жанри, «Sep 22, 2011», «Ended», «English», «60 min» і опис.
+- Клікнув текст опису і постер усередині вікна → вікно не закрилось.
+- Клікнув × → вікно закрилось, фокус на картці «Person of Interest», прокрутка сторінки знову дозволена.
+- Клікнув «Bitten» і натиснув Esc → вікно закрилось, фокус на «Bitten».
+- Клікнув «Arrow» і клікнув по фону → вікно закрилось, фокус на «Arrow».
+- Натиснув Tab і Enter → відкрилось «True Detective», фокус на ×.
+- Натиснув Tab двічі у вікні → фокус пішов в інтерфейс браузера і повернувся на ×; поле пошуку за вікном не отримує фокус.
+- Прочитав дерево доступності через `read_page` → вузол діалогу не показано; через DOM `aria-labelledby` вказує на заголовок «True Detective».
+- Скриптом виміряв контраст → перші числа хибні, бо скрипт не читав кольори `oklch`.
+- Переміряв контраст через canvas у темній і світлій темі → усі тексти не менше 4.5:1; найнижчі у світлій темі: × 4.76, рейтинг 5.03.
+- Клікнув перемикач теми і відкрив «Under the Dome» → вікно в темній темі.
+- Тимчасово підмінив `fetch` у сторінці (12 серіалів з порожніми полями), ввів «missingtest» і скриптом відкрив кожну картку → порожні поля сховані; немає `undefined`, `null`, `NaN`, `Invalid Date` і порожніх елементів; без постера «No image», без назви «Untitled».
+- Повернув справжній `fetch`, ввів «Breaking Bad» і клікнув першу картку → 8 карток, вікно з даними «Breaking Bad».
+- Закрив вікно ×, відкрив іншу картку і натиснув Esc, відкрив ще одну і клікнув по фону → у полі «Breaking Bad», 8 карток, нових запитів до `api.tvmaze.com` немає.
+- Клікнув × у полі пошуку → 20 карток, перша «Under the Dome», нового запиту немає.
+- Завантажив сторінку в iframe шириною 375 / 768 / 1280 px і скриптом відкрив картку → на 375 px постер над текстом і вікно прокручується всередині, на 768 і 1280 px постер ліворуч, горизонтальної прокрутки немає.
+- Скриптом прокрутив сторінку через `scrollBy()` при відкритому вікні → сторінка прокрутилась; перевірка недійсна, бо `scrollBy()` працює і при `overflow: hidden`.
+- Прокрутив коліщатком над фоном відкритого вікна → `scrollY` = 0.
+- Закрив вікно Esc і прокрутив коліщатком → `scrollY` = 500.
+- Прочитав консоль → лише DEBUG-повідомлення Vite, помилок і попереджень немає.
+- Клікнув перемикач теми → світла тема, `localStorage.theme` = «light».
+- Після /code-review тимчасово підставив довгу назву першій картці → висота заголовка 135 px (6 рядків), кнопка `inline-block`; знахідку 1 підтверджено.
+- Клікнув поле пошуку, ввів «bre» і клікнув картку → перший прогін недійсний: вікно вже було відкрите і текст не потрапив у поле; тема була «dark», хоча я лишав «light», причина невідома.
+- Клікнув поле пошуку, ввів «bre», одразу клікнув «Under the Dome», чекав 3 с і натиснув Esc → сітка змінилась на 10 результатів (перша «Bref.»), фокус на `BODY`; знахідку 3 підтверджено.
+- Клікнув × у полі пошуку → каталог.
+- Після виправлень перезавантажив сторінку і підставив довгу назву першій картці → висота 45 px, 2 рядки з «…».
+- Тимчасово підмінив `fetch` (серіал з довгим описом), ввів «scrolltest» і клікнув картку → у панелі смуга прокрутки; межі `<dialog>` і панелі однакові; у `<dialog>` рамка 0 і `overflow: visible`.
+- Клікнув доріжку смуги прокрутки, стрілку вниз, перетягнув повзунок і клікнув ліву рамку панелі → вікно не закрилось.
+- Клікнув по фону → вікно закрилось, фокус на картці «Long summary».
+- Повернув справжній `fetch`, очистив поле, ввів «bre», одразу клікнув «Under the Dome», чекав 3 с і натиснув Esc → 10 результатів, фокус у полі пошуку.
+- Очистив поле, ввів «dome», одразу клікнув «Under the Dome», чекав 3 с і натиснув Esc → фокус на картці «Under the Dome», четвертій у результатах, рамка фокусу видима.
+- Клікнув × у полі пошуку, відкрив «Bitten» і натиснув Esc → фокус на «Bitten».
+- Відкрив «Arrow» і клікнув × у вікні → фокус на «Arrow», 20 карток.
+- Тимчасово зняв клас `dark` і скриптом відкрив «Person of Interest» → біла панель з рамкою slate-200, фон `<dialog>` прозорий.
+- Натиснув Esc і повернув збережену тему → темна тема, `localStorage.theme` = «dark».
+- Прочитав консоль після виправлень → лише DEBUG-повідомлення Vite, помилок і попереджень немає.
