@@ -1,10 +1,53 @@
 import { ErrorMessage } from './components/ErrorMessage'
 import { Loader } from './components/Loader'
+import { SearchBar } from './components/SearchBar'
 import { ShowGrid } from './components/ShowGrid'
+import { useSearchQuery } from './hooks/useSearchQuery'
 import { useShows } from './hooks/useShows'
+import { useShowSearch } from './hooks/useShowSearch'
+
+const SEARCH_DEBOUNCE_MS = 400
 
 function App() {
-  const { state, retry } = useShows()
+  const { query, searchQuery, changeQuery } = useSearchQuery(SEARCH_DEBOUNCE_MS)
+
+  const catalog = useShows()
+  const search = useShowSearch(searchQuery)
+
+  const renderContent = () => {
+    if (search.state.status === 'idle') {
+      const { state, retry } = catalog
+      if (state.status === 'error') {
+        return <ErrorMessage message={state.error} onRetry={retry} />
+      }
+      if (state.status === 'success') {
+        return <ShowGrid shows={state.data} />
+      }
+      return <Loader />
+    }
+
+    const { state, retry } = search
+    if (state.status === 'error') {
+      return (
+        <ErrorMessage
+          title="Search failed."
+          message={state.error}
+          onRetry={retry}
+        />
+      )
+    }
+    if (state.status === 'success') {
+      if (state.data.length === 0) {
+        return (
+          <p role="status" className="py-24 text-center text-lg text-slate-400">
+            No TV shows found
+          </p>
+        )
+      }
+      return <ShowGrid shows={state.data} />
+    }
+    return <Loader label="Searching shows…" />
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -14,13 +57,11 @@ function App() {
         </h1>
       </header>
 
-      <main>
-        {state.status === 'loading' && <Loader />}
-        {state.status === 'error' && (
-          <ErrorMessage message={state.error} onRetry={retry} />
-        )}
-        {state.status === 'success' && <ShowGrid shows={state.shows} />}
-      </main>
+      <div className="mb-8">
+        <SearchBar value={query} onChange={changeQuery} />
+      </div>
+
+      <main>{renderContent()}</main>
     </div>
   )
 }

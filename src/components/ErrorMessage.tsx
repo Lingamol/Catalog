@@ -1,15 +1,20 @@
 interface ErrorMessageProps {
+  title?: string
   message: string
   onRetry: () => void
 }
 
-export function ErrorMessage({ message, onRetry }: ErrorMessageProps) {
+export function ErrorMessage({
+  title = 'Failed to load shows.',
+  message,
+  onRetry,
+}: ErrorMessageProps) {
   return (
     <div
       role="alert"
       className="mx-auto flex max-w-md flex-col items-center gap-4 rounded-xl border border-slate-800 bg-slate-900 p-8 text-center"
     >
-      <p className="text-lg font-semibold text-rose-400">Failed to load shows.</p>
+      <p className="text-lg font-semibold text-rose-400">{title}</p>
       <p className="text-sm text-slate-400">{message}</p>
       <button
         type="button"
